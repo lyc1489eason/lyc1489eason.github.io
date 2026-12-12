@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模拟国家 - 主页</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #2c3e50; color: #ecf0f1; margin: 0; padding: 20px; }
+    .container { max-width: 800px; margin: auto; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .panel { background: #34495e; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 18px; }
+    .shop { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .item { background: #2c3e50; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+    button { background: #e67e22; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #d35400; }
+    button:disabled { background: #7f8c8d; cursor: not-allowed; }
+    .btn-next { background: #27ae60; width: 100%; font-size: 20px; padding: 15px; margin-bottom: 20px;}
+    .btn-next:hover { background: #2ecc71; }
+    .log { color: #f1c40f; font-size: 14px; margin-top: 10px; min-height: 20px;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>我的国家</h1>
+      <a href="index.html" style="color:#3498db;">返回个人主页</a>
+    </div>
+
+    <!-- 下一天按钮 -->
+    <button class="btn-next" onclick="nextDay()">进入下一天 (当前：第 <span id="dayDisplay">1</span> 天)</button>
+    <div class="log" id="logMsg"></div>
+
+    <!-- 资源面板 -->
+    <div class="panel">
+      <h2>国家概况</h2>
+      <div class="stats">
+        <div>💰 资金: <span id="money">0</span></div>
+        <div>👥 人口: <span id="pop">0</span></div>
+        <div>🛡️ 新手保护剩余: <span id="protect">7</span> 天</div>
+        <div>⚔️ 战斗力估算: <span id="power">0</span></div>
+      </div>
+      <hr style="border-color: #7f8c8d; margin: 15px 0;">
+      <div class="stats">
+        <div>🪖 士兵: <span id="soldier">0</span></div>
+        <div>🏭 工厂: <span id="factory">0</span></div>
+        <div>🛢️ 石油机: <span id="oil">0</span></div>
+        <div>✈️ 轰炸机: <span id="bomber">0</span></div>
+        <div>🚀 战斗机: <span id="fighter">0</span></div>
+      </div>
+    </div>
+
+    <!-- 商店面板 -->
+    <div class="panel">
+      <h2>军工商店</h2>
+      <div class="shop" id="shopContainer">
+        <!-- 商店物品由 JS 生成 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 初始化玩家数据
+    const defaultPlayer = {
+      money: 10000,
+      pop: 1000,
+      soldier: 0,
+      factory: 0,
+      oil: 0,
+      bomber: 0,
+      fighter: 0,
+      day: 1,
+      protectDays: 7
+    };
+
+    // 商店配置
+    const SHOP_CONFIG = {
+      soldier: { name: "🪖 士兵", price: 100, atk: 10 },
+      factory: { name: "🏭 工厂", price: 5000, income: 500 },
+      oil: { name: "🛢️ 石油机", price: 8000, income: 800 },
+      bomber: { name: "✈️ 轰炸机", price: 3000, atk: 50 },
+      fighter: { name: "🚀 战斗机", price: 5000, atk: 30 }
+    };
+
+    // 读取存档或使用默认值
+    let player = JSON.parse(localStorage.getItem('myNationData')) || { ...defaultPlayer };
+
+    // 生成商店按钮
+    const shopContainer = document.getElementById('shopContainer');
+    for (let key in SHOP_CONFIG) {
+      const item = SHOP_CONFIG[key];
+      let btn = document.createElement('button');
+      btn.innerText = `买 ${item.name} (${item.price}元)`;
+      btn.onclick = () => buyItem(key);
+      shopContainer.innerHTML += `<div class="item"><span>${item.name}</span> ${btn.outerHTML}</div>`;
+    }
+
+    // 绑定购买事件
+    function buyItem(key) {
+      const item = SHOP_CONFIG[key];
+      if (player.money >= item.price) {
+        player.money -= item.price;
+        player[key]++;
+        updateUI();
+        showLog(`成功购买 1 个 ${item.name}！`);
+      } else {
+        showLog(`资金不足！需要 ${item.price} 元。`);
+      }
+    }
+
+    // 进入下一天结算
+    function nextDay() {
+      player.day++;
+      
+      // 根据星期几计算收入 (1-7)
+      const dayOfWeek = (player.day - 1) % 7 + 1;
+      const income = 2400 * dayOfWeek + player.factory * 500 + player.oil * 800;
+      
+      // 人口增长
+      const popGrowth = 100 + player.factory * 10;
+
+      player.money += income;
+      player.pop += popGrowth;
+
+      // 新手保护倒计时
+      if (player.protectDays > 0) {
+        player.protectDays--;
+      }
+
+      showLog(`第 ${player.day} 天（周${dayOfWeek}）：获得收入 ${income} 元，人口增加 ${popGrowth} 人。`);
+      updateUI();
+    }
+
+    // 显示消息
+    function showLog(msg) {
+      document.getElementById('logMsg').innerText = msg;
+    }
+
+    // 更新界面和数据
+    function updateUI() {
+      document.getElementById('money').innerText = player.money;
+      document.getElementById('pop').innerText = player.pop;
+      document.getElementById('dayDisplay').innerText = player.day;
+      document.getElementById('protect').innerText = player.protectDays;
+      
+      // 更新兵种和建筑数量
+      document.getElementById('soldier').innerText = player.soldier;
+      document.getElementById('factory').innerText = player.factory;
+      document.getElementById('oil').innerText = player.oil;
+      document.getElementById('bomber').innerText = player.bomber;
+      document.getElementById('fighter').innerText = player.fighter;
+
+      // 计算战斗力
+      const power = player.soldier * 10 + player.bomber * 50 + player.fighter * 30;
+      document.getElementById('power').innerText = power;
+
+      // 保存到本地
+      localStorage.setItem('myNationData', JSON.stringify(player));
+    }
+
+    // 首次加载
+    updateUI();
+  </script>
+</body>
+</html>
