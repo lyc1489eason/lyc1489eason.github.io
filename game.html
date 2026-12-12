@@ -86,14 +86,18 @@
     let player = JSON.parse(localStorage.getItem('myNationData')) || { ...defaultPlayer };
 
     // 生成商店按钮
+        // 生成商店按钮 (修复版)
     const shopContainer = document.getElementById('shopContainer');
+    let shopHtml = '';
     for (let key in SHOP_CONFIG) {
       const item = SHOP_CONFIG[key];
-      let btn = document.createElement('button');
-      btn.innerText = `买 ${item.name} (${item.price}元)`;
-      btn.onclick = () => buyItem(key);
-      shopContainer.innerHTML += `<div class="item"><span>${item.name}</span> ${btn.outerHTML}</div>`;
+      // 直接用 onclick="buyItem('xxx')" 的方式绑定事件，这样绝对不会失效
+      shopHtml += `<div class="item">
+                     <span>${item.name}</span> 
+                     <button onclick="buyItem('${key}')">买 (${item.price}元)</button>
+                   </div>`;
     }
+    shopContainer.innerHTML = shopHtml;
 
     // 绑定购买事件
     function buyItem(key) {
