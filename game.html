@@ -43,14 +43,21 @@
     .modal-list { list-style: none; padding: 0; margin: 20px 0; font-size: 15px; line-height: 1.8;}
     .modal-list li { padding: 8px; margin-bottom: 5px; background: #34495e; border-radius: 4px;}
     .btn-close { background: #3498db; width: 100%; font-size: 18px; padding: 12px; margin-top: 10px; }
+    
+    /* 进度条 */
+    .progress-container { background: #1a252f; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 15px; width: 100%;}
+    #timeProgress { height: 100%; width: 0%; background: #3498db; transition: width 0.1s linear; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
       <h1>我的国家 (自动挂机版)</h1>
-      <p style="color:#f1c40f; font-size:14px;" id="speedHint">⏳ 游戏时间正在自动流逝 (10 现实秒 = 1 游戏天)</p>
-      <a href="index.html" style="color:#3498db;">返回个人主页</a>
+      <p style="color:#f1c40f; font-size:14px;" id="speedHint">⏳ 距离下一天还有... (10 现实秒 = 1 游戏天)</p>
+      <div class="progress-container">
+        <div id="timeProgress"></div>
+      </div>
+      <a href="index.html" style="color:#3498db; display:inline-block; margin-top:10px;">返回个人主页</a>
     </div>
 
     <!-- 左侧 -->
@@ -115,7 +122,7 @@
 
   <script>
     // ================= 核心配置 =================
-    // 这里决定了游戏的速度：10000 毫秒 = 10秒。想改慢就加个 0，想改快就减个 0。
+    // 速度：10000 毫秒 = 10秒
     const MS_PER_DAY = 10000; 
     
     const defaultPlayer = { money: 10000, pop: 1000, soldier: 10, factory: 0, oil: 0, bomber: 0, fighter: 0, day: 1, protectDays: 2, territories: 0, lastSettleTime: Date.now() };
@@ -152,21 +159,18 @@
 
     // ================= 游戏逻辑 =================
     
-    // 核心：处理单日逻辑
     function processSingleDay(isOffline = false) {
       player.day++;
-      let events = []; // 收集当天的字符串事件
+      let events = []; 
       
-      // 1. 计算收益
       const dayOfWeek = (player.day - 1) % 7 + 1;
       let income = 2400 * dayOfWeek + player.factory * 500 + player.oil * 800 + player.territories * 500;
       let popGrowth = 100 + player.factory * 10;
       if (player.protectDays > 0) player.protectDays--;
       
-      // 2. NPC 发育与解锁
       npcs.forEach(npc => {
         if (npc.isConquered) {
-          if (Math.random() < 0.05) { // 降低叛军概率，否则挂机没法玩了
+          if (Math.random() < 0.05) { 
             npc.isConquered = false;
             npc.money = 3000;
             npc.soldier = 10;
@@ -184,7 +188,6 @@
         }
       });
 
-      // 3. 随机事件
       let eventRoll = Math.random();
       if (eventRoll < 0.1) {
         income *= 2;
@@ -205,10 +208,9 @@
       player.money += income;
       player.pop += popGrowth;
 
-      // 4. AI 反击
       if (player.protectDays === 0) {
         let enemies = npcs.filter(n => !n.protected && !n.isConquered && n.soldier > 0);
-        if (enemies.length > 0 && Math.random() < 0.3) { // 30% 概率挨打
+        if (enemies.length > 0 && Math.random() < 0.3) { 
           let attacker = enemies[Math.floor(Math.random() * enemies.length)];
           let enemyPower = attacker.soldier * 10 + attacker.fighter * 30 + (attacker.bomber||0) * 50;
           let myDefense = player.soldier * 8 + player.fighter * 20 + player.bomber * 5;
@@ -227,34 +229,29 @@
         }
       }
       
-      // 如果没特殊事件，加个基础收益展示（在线时用）
       if(events.length === 0) {
          events.push({ type: 'normal', msg: `💵 收入 +${income} 元，人口 +${popGrowth}。`});
       }
       return events;
     }
 
-    // 写入右侧日志
     function appendLog(type, msg) {
       const logPanel = document.getElementById('logPanel');
       let div = document.createElement('div');
       div.className = `log-item ${type}`;
       div.innerHTML = `[第${player.day}天] ${msg}`;
-      logPanel.prepend(div); // 加在最前面
-      // 限制日志条数
+      logPanel.prepend(div);
       if(logPanel.children.length > 50) {
         logPanel.removeChild(logPanel.lastChild);
       }
     }
 
-    // 离线结算逻辑
     function checkOfflineProgress() {
       let now = Date.now();
       let timeDiff = now - player.lastSettleTime;
       let daysPassed = Math.floor(timeDiff / MS_PER_DAY);
 
       if (daysPassed > 0) {
-        // 防崩溃：离线最多结算 100 天
         let actualDays = Math.min(daysPassed, 100); 
         let offlineReport = [];
 
@@ -265,39 +262,44 @@
           });
         }
         
-        // 更新结算时间（对齐到整点，避免误差）
-        player.lastSettleTime = now;
+        player.lastSettleTime += actualDays * MS_PER_DAY;
 
-        // 只有离线超过一定时间才弹窗
         if (actualDays >= 2) {
           showOfflineReport(offlineReport, actualDays);
         } else {
-           // 只离线了1天，直接写进日志
            offlineReport.forEach(r => {
                let parts = r.split('] ');
                appendLog('normal', parts[1]);
            });
         }
         updateUI();
-      } else {
-        // 如果时间没到1天，把当前时间存一下
-        player.lastSettleTime = now - timeDiff; 
       }
     }
 
-    // 主循环 (时间驱动)
-    function gameLoop() {
+    // ================= 核心驱动：动画帧循环 =================
+    function tick() {
       let now = Date.now();
       let timeDiff = now - player.lastSettleTime;
       
+      // 计算进度条百分比
+      let progress = (timeDiff / MS_PER_DAY) * 100;
+      if (progress > 100) progress = 100;
+      document.getElementById('timeProgress').style.width = progress + '%';
+      
+      // 如果时间到了
       if (timeDiff >= MS_PER_DAY) {
-        // 过了1天
-        let events = processSingleDay(false);
-        player.lastSettleTime += MS_PER_DAY; // 防止误差累积
-        
-        events.forEach(ev => appendLog(ev.type, ev.msg));
+        // 一次性结算可能累积的多天（解决后台切换问题）
+        let daysPassed = Math.floor(timeDiff / MS_PER_DAY);
+        for(let i=0; i < daysPassed; i++) {
+           let events = processSingleDay(false);
+           events.forEach(ev => appendLog(ev.type, ev.msg));
+        }
+        player.lastSettleTime += daysPassed * MS_PER_DAY;
         updateUI();
       }
+      
+      // 继续下一帧
+      requestAnimationFrame(tick);
     }
 
     // ================= 交互与渲染 =================
@@ -305,13 +307,10 @@
       document.getElementById('reportDay').innerText = days;
       const list = document.getElementById('reportList');
       list.innerHTML = `<li style="color:#f1c40f;">⏳ 你离线了 ${days} 个游戏天。</li>`;
-      
-      // 如果事件太多，截取最后的 20 条
       let showMsgs = reportMsgs.slice(-20);
       if (reportMsgs.length > 20) {
         list.innerHTML += `<li style="color:#95a5a6;">...前面的战报已省略...</li>`;
       }
-      
       showMsgs.forEach(msg => {
         let li = document.createElement('li');
         li.innerHTML = msg;
@@ -448,11 +447,11 @@
     }
 
     // ================= 启动游戏 =================
-    checkOfflineProgress(); // 进游戏先查离线
+    checkOfflineProgress(); 
     updateUI();
     
-    // 启动定时器：每 100 毫秒检查一次是否跨天
-    setInterval(gameLoop, 100);
+    // 使用动画帧代替 setInterval，确保页面在前台一定驱动
+    requestAnimationFrame(tick);
     
   </script>
 </body>
