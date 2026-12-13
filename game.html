@@ -49,7 +49,7 @@
   <div class="container">
     <div class="header">
       <h1>我的国家 (自动挂机版)</h1>
-      <p style="color:#f1c40f; font-size:14px;">⏳ 游戏时间正在自动流逝 (1 现实秒 = 1 游戏天)</p>
+      <p style="color:#f1c40f; font-size:14px;" id="speedHint">⏳ 游戏时间正在自动流逝 (10 现实秒 = 1 游戏天)</p>
       <a href="index.html" style="color:#3498db;">返回个人主页</a>
     </div>
 
@@ -115,7 +115,8 @@
 
   <script>
     // ================= 核心配置 =================
-    const MS_PER_DAY = 1000; // 现实 1000 毫秒 (1秒) = 游戏内 1 天。上线可改为 60000(1分钟) 或 3600000(1小时)
+    // 这里决定了游戏的速度：10000 毫秒 = 10秒。想改慢就加个 0，想改快就减个 0。
+    const MS_PER_DAY = 10000; 
     
     const defaultPlayer = { money: 10000, pop: 1000, soldier: 10, factory: 0, oil: 0, bomber: 0, fighter: 0, day: 1, protectDays: 2, territories: 0, lastSettleTime: Date.now() };
     const SHOP_CONFIG = {
