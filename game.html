@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>模拟国家 - 自动挂机版</title>
+  <title>模拟国家 - 争霸版</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #2c3e50; color: #ecf0f1; margin: 0; padding: 20px; }
-    .container { max-width: 900px; margin: auto; display: flex; gap: 20px; flex-wrap: wrap;}
-    .left-panel { flex: 2; min-width: 300px;}
-    .right-panel { flex: 1; min-width: 250px;}
+    .container { max-width: 1100px; margin: auto; display: flex; gap: 20px; flex-wrap: wrap;}
+    .left-panel { flex: 2; min-width: 400px;}
+    .right-panel { flex: 1; min-width: 300px;}
     
     .header { text-align: center; margin-bottom: 20px; width: 100%;}
     .panel { background: #34495e; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 16px; }
+    
+    /* 商店控件 */
     .shop { display: grid; grid-template-columns: 1fr; gap: 10px; }
     .item { background: #2c3e50; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;}
-    
-    /* 购买控件样式 */
     .buy-controls { display: flex; gap: 5px; align-items: center; }
-    .buy-controls input { width: 60px; padding: 6px; border-radius: 5px; border: 1px solid #7f8c8d; background: #ecf0f1; color: #2c3e50; font-weight: bold; text-align: center;}
+    .buy-controls input { width: 50px; padding: 6px; border-radius: 5px; border: 1px solid #7f8c8d; background: #ecf0f1; color: #2c3e50; font-weight: bold; text-align: center;}
     
     button { background: #e67e22; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; }
     button:hover { background: #d35400; }
@@ -26,18 +26,23 @@
     .btn-max { background: #e74c3c; }
     .btn-max:hover { background: #c0392b; }
     
-    .map-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px;}
-    .map-cell { background: #2c3e50; height: 70px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; border: 2px solid transparent; transition: 0.2s; text-align: center;}
+    /* 5x5 地图网格 */
+    .map-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 15px;}
+    .map-cell { background: #2c3e50; height: 70px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; border: 2px solid transparent; transition: 0.2s; text-align: center; font-size: 12px; padding: 5px;}
+    .map-cell:hover { border-color: #3498db; }
     .map-cell.active { border-color: #e74c3c; background: #c0392b; }
     .map-cell.my-country { border-color: #27ae60; background: #1e5631; cursor: default;}
-    .map-cell.territory { border-color: #2ecc71; background: #27ae60; cursor: default;}
+    .map-cell.territory { border-color: #2ecc71; background: #27ae60; }
     .map-cell.empty { background: #1a252f; cursor: default; color: #7f8c8d; border: 1px dashed #7f8c8d;}
+    .map-cell.boss { border-color: #8e44ad; background: #5b2c6f;}
     
     #targetPanel { display: none; margin-top: 15px; padding: 15px; background: #1a252f; border-radius: 8px; border-left: 5px solid #e74c3c;}
     .btn-attack { background: #e74c3c; font-size: 16px; padding: 10px 20px; margin-top: 10px; width: 100%;}
     .btn-attack:hover { background: #c0392b; }
+    .btn-develop { background: #27ae60; margin-top: 10px; width: 100%; font-size: 16px; padding: 10px;}
+    .btn-develop:hover { background: #2ecc71; }
 
-    .log-panel { height: 500px; overflow-y: auto; background: #1a252f; padding: 10px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: flex; flex-direction: column-reverse;}
+    .log-panel { height: 600px; overflow-y: auto; background: #1a252f; padding: 10px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: flex; flex-direction: column-reverse;}
     .log-item { border-bottom: 1px solid #2c3e50; padding: 5px 0; color: #bdc3c7;}
     .log-item.good { color: #2ecc71; }
     .log-item.bad { color: #e74c3c; }
@@ -57,8 +62,8 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>我的国家 (自动挂机版)</h1>
-      <p style="color:#f1c40f; font-size:14px;" id="speedHint">⏳ 距离下一天还有... (10 现实秒 = 1 游戏天)</p>
+      <h1>我的国家 - 争霸版</h1>
+      <p style="color:#f1c40f; font-size:14px;">⏳ 距离下一天还有... (5 现实秒 = 1 游戏天)</p>
       <div class="progress-container">
         <div id="timeProgress"></div>
       </div>
@@ -73,7 +78,7 @@
           <div>💰 资金: <span id="money" style="color:#f1c40f; font-weight:bold;">0</span></div>
           <div>👥 人口: <span id="pop">0</span></div>
           <div>🛡️ 保护期: <span id="protect">0</span> 天</div>
-          <div>🏳️ 领土: <span id="territories" style="color:#2ecc71; font-weight:bold;">0</span></div>
+          <div>🏳️ 领地数: <span id="territories" style="color:#2ecc71; font-weight:bold;">0</span></div>
           <div>⚔️ 攻击力: <span id="atkPower">0</span></div>
           <div>🛡️ 防御力: <span id="defPower">0</span></div>
         </div>
@@ -88,19 +93,27 @@
       </div>
 
       <div class="panel">
-        <h2>世界地图</h2>
+        <h2>世界地图 (5x5)</h2>
         <div class="map-grid" id="mapGrid"></div>
+        
+        <!-- 详情面板 -->
         <div id="targetPanel">
-          <h3 id="targetName">玩家名称</h3>
+          <h3 id="targetName">目标名称</h3>
           <p id="targetStats"></p>
           <p id="targetProtectedMsg" style="color: #f1c40f; font-weight: bold;"></p>
+          
           <button class="btn-attack" id="btnAttack" onclick="doAttack()">攻打该玩家</button>
+          <button class="btn-develop" id="btnDevelop" onclick="doDevelop()">开发/升级</button>
         </div>
       </div>
 
       <div class="panel">
-        <h2>军工商店</h2>
+        <h2>军工商店 & 黑市</h2>
         <div class="shop" id="shopContainer"></div>
+        <div class="item" style="margin-top: 15px; border: 1px solid #e74c3c;">
+          <span>🎰 <b>黑市抽奖</b> (可能暴富，可能血亏)</span>
+          <button onclick="doLottery()" style="background:#8e44ad;">花 1000 元抽奖</button>
+        </div>
       </div>
     </div>
 
@@ -124,7 +137,8 @@
   </div>
 
   <script>
-    const MS_PER_DAY = 10000; // 10秒 = 1天
+    // 加快速度：5秒一天
+    const MS_PER_DAY = 5000; 
     
     const defaultPlayer = { money: 10000, pop: 1000, soldier: 10, factory: 0, oil: 0, bomber: 0, fighter: 0, day: 1, protectDays: 2, territories: 0, lastSettleTime: Date.now() };
     const SHOP_CONFIG = {
@@ -134,22 +148,46 @@
       bomber: { name: "✈️ 轰炸机", price: 3000 },
       fighter: { name: "🚀 战斗机", price: 5000 }
     };
-    const defaultNpcs = [
-      { id: 1, name: "红方帝国", money: 5000, soldier: 5, fighter: 0, bomber: 0, protected: true, isConquered: false },
-      { id: 2, name: "蓝方联邦", money: 12000, soldier: 20, fighter: 0, bomber: 0, protected: false, isConquered: false },
-      { id: 3, name: "绿方部落", money: 800, soldier: 0, fighter: 0, bomber: 0, protected: false, isConquered: false },
-      { id: 4, name: "紫方小国", money: 6500, soldier: 8, fighter: 1, bomber: 0, protected: false, isConquered: false },
-      { id: 5, name: "黄方势力", money: 30000, soldier: 50, fighter: 3, bomber: 2, protected: true, isConquered: false }
-    ];
+
+    // 生成 25 个地图格子的初始数据
+    function generateInitialMap() {
+      let map = [];
+      // 0是玩家主城
+      map.push({ id: 0, type: 'player', name: '主城', defense: 0, level: 1 });
+      
+      // 生成 NPC 和 空地
+      for(let i=1; i<25; i++) {
+        let rand = Math.random();
+        if(rand < 0.3) {
+          // 空地
+          map.push({ id: i, type: 'empty', name: '荒地', defense: 0 });
+        } else {
+          // NPC
+          let names = ["蓝方", "红方", "绿方", "紫方", "黄方", "橙方", "黑帮"];
+          let isBoss = (i === 24); // 最后一个格子是Boss
+          map.push({
+            id: i,
+            type: 'npc',
+            name: isBoss ? "👹 深渊军阀" : names[Math.floor(Math.random()*names.length)] + "势力",
+            money: isBoss ? 100000 : 2000 + Math.floor(Math.random()*10000),
+            soldier: isBoss ? 500 : 5 + Math.floor(Math.random()*30),
+            fighter: isBoss ? 50 : Math.floor(Math.random()*5),
+            bomber: isBoss ? 20 : 0,
+            protected: isBoss ? false : (Math.random() < 0.2), // 20%概率新手保护
+            isConquered: false
+          });
+        }
+      }
+      return map;
+    }
 
     let player = JSON.parse(localStorage.getItem('myNationData')) || { ...defaultPlayer };
-    if(player.territories === undefined) player.territories = 0;
     if(!player.lastSettleTime) player.lastSettleTime = Date.now();
     
-    let npcs = JSON.parse(localStorage.getItem('myNpcsData')) || [...defaultNpcs];
-    let currentSelectedNpcId = null;
+    let mapData = JSON.parse(localStorage.getItem('myMapData')) || generateInitialMap();
+    let currentSelectedId = null;
 
-    // 初始化商店（带数量输入器和MAX）
+    // 初始化商店
     const shopContainer = document.getElementById('shopContainer');
     let shopHtml = '';
     for (let key in SHOP_CONFIG) {
@@ -158,7 +196,7 @@
           <span>${SHOP_CONFIG[key].name} (${SHOP_CONFIG[key].price}元)</span>
           <div class="buy-controls">
             <input type="number" id="input-${key}" value="1" min="1">
-            <button onclick="buyItem('${key}', 'input')">购买</button>
+            <button onclick="buyItem('${key}', 'input')">买</button>
             <button class="btn-max" onclick="buyItem('${key}', 'max')">MAX</button>
           </div>
         </div>
@@ -166,59 +204,34 @@
     }
     shopContainer.innerHTML = shopHtml;
 
-    // ================= 游戏逻辑 =================
-    function processSingleDay(isOffline = false) {
+    // ================= 游戏核心逻辑 =================
+    function processSingleDay() {
       player.day++;
       let events = []; 
       
       const dayOfWeek = (player.day - 1) % 7 + 1;
+      // 领地越多，基础收益越高 (每块领地基础给 500)
       let income = 2400 * dayOfWeek + player.factory * 500 + player.oil * 800 + player.territories * 500;
       let popGrowth = 100 + player.factory * 10;
       if (player.protectDays > 0) player.protectDays--;
       
-      npcs.forEach(npc => {
-        if (npc.isConquered) {
-          if (Math.random() < 0.05) { 
-            npc.isConquered = false;
-            npc.money = 3000;
-            npc.soldier = 10;
-            npc.name = "叛军-" + npc.name.replace('叛军-', '');
-            player.territories = Math.max(0, player.territories - 1);
-            events.push({ type: 'bad', msg: `🚨 <b>【叛军复辟】</b> 你的领地脱离了统治！` });
-          }
-        } else {
-          if (npc.protected && player.day > 3 && npc.id === 1) npc.protected = false;
-          if (npc.protected && player.day > 5 && npc.id === 5) npc.protected = false;
-          if (!npc.protected) {
-            npc.soldier += Math.floor(Math.random() * 2) + 1; 
-            npc.money += 500 + Math.floor(Math.random() * 500);
+      // 地图 NPC 发育
+      mapData.forEach(cell => {
+        if (cell.type === 'npc' && !cell.isConquered) {
+          if (cell.protected && player.day > 3) cell.protected = false;
+          if (!cell.protected) {
+            // Boss 发育极快，普通 NPC 正常发育
+            let growth = cell.name.includes("军阀") ? 20 : (Math.random() * 3 + 1);
+            cell.soldier += Math.floor(growth); 
+            cell.money += 500 + Math.floor(Math.random() * 1000);
           }
         }
       });
 
-      let eventRoll = Math.random();
-      if (eventRoll < 0.1) {
-        income *= 2;
-        events.push({ type: 'good', msg: "📈 <b>【石油危机】</b> 收入翻倍！" });
-      } else if (eventRoll < 0.2) {
-        popGrowth *= 2;
-        events.push({ type: 'good', msg: "🏃 <b>【难民涌入】</b> 人口增长翻倍！" });
-      } else if (eventRoll < 0.3) {
-        let lostPop = Math.floor(player.pop * 0.1);
-        player.pop -= lostPop;
-        events.push({ type: 'bad', msg: `☠️ <b>【突发瘟疫】</b> 损失 ${lostPop} 人口。` });
-      } else if (eventRoll < 0.4) {
-        let lostMoney = Math.min(player.money, 2000);
-        player.money -= lostMoney;
-        events.push({ type: 'bad', msg: `💸 <b>【国库被盗】</b> 损失 ${lostMoney} 元。` });
-      }
-
-      player.money += income;
-      player.pop += popGrowth;
-
-      if (player.protectDays === 0) {
-        let enemies = npcs.filter(n => !n.protected && !n.isConquered && n.soldier > 0);
-        if (enemies.length > 0 && Math.random() < 0.3) { 
+      // 随机事件 (15% 挨揍)
+      if (player.protectDays === 0 && Math.random() < 0.15) {
+        let enemies = mapData.filter(c => c.type === 'npc' && !c.protected && !c.isConquered && c.soldier > 0);
+        if (enemies.length > 0) {
           let attacker = enemies[Math.floor(Math.random() * enemies.length)];
           let enemyPower = attacker.soldier * 10 + attacker.fighter * 30 + (attacker.bomber||0) * 50;
           let myDefense = player.soldier * 8 + player.fighter * 20 + player.bomber * 5;
@@ -228,17 +241,26 @@
             player.money -= loot;
             let lostSoldier = Math.ceil(player.soldier * 0.2);
             player.soldier = Math.max(0, player.soldier - lostSoldier);
-            events.push({ type: 'bad', msg: `🚨 <b>【敌国入侵】</b> ${attacker.name} 抢走 ${loot} 元，杀死了 ${lostSoldier} 名士兵！` });
+            events.push({ type: 'bad', msg: `🚨 <b>【敌国入侵】</b> ${attacker.name} 抢走 ${loot} 元，杀死 ${lostSoldier} 兵！` });
           } else {
             let lostSoldier = Math.ceil(player.soldier * 0.02);
             player.soldier = Math.max(0, player.soldier - lostSoldier);
-            events.push({ type: 'warn', msg: `🛡️ <b>【成功防守】</b> 击退了 ${attacker.name}。` });
+            events.push({ type: 'warn', msg: `🛡️ <b>【防守成功】</b> 击退了 ${attacker.name}。` });
           }
         }
       }
+
+      // 其他天气事件
+      if (Math.random() < 0.1) {
+        income *= 2;
+        events.push({ type: 'good', msg: "📈 <b>【石油危机】</b> 收入翻倍！" });
+      }
+
+      player.money += income;
+      player.pop += popGrowth;
       
       if(events.length === 0) {
-         events.push({ type: 'normal', msg: `💵 收入 +${income} 元，人口 +${popGrowth}。`});
+         events.push({ type: 'normal', msg: `💵 收入 +${income} 元。`});
       }
       return events;
     }
@@ -252,47 +274,18 @@
       if(logPanel.children.length > 50) logPanel.removeChild(logPanel.lastChild);
     }
 
-    function checkOfflineProgress() {
-      let now = Date.now();
-      let timeDiff = now - player.lastSettleTime;
-      let daysPassed = Math.floor(timeDiff / MS_PER_DAY);
-
-      if (daysPassed > 0) {
-        let actualDays = Math.min(daysPassed, 100); 
-        let offlineReport = [];
-
-        for (let i = 0; i < actualDays; i++) {
-          let dailyEvents = processSingleDay(true);
-          dailyEvents.forEach(ev => {
-            offlineReport.push(`[第${player.day-actualDays+i+1}天] ${ev.msg}`);
-          });
-        }
-        
-        player.lastSettleTime += actualDays * MS_PER_DAY;
-        if (actualDays >= 2) {
-          showOfflineReport(offlineReport, actualDays);
-        } else {
-           offlineReport.forEach(r => {
-               let parts = r.split('] ');
-               appendLog('normal', parts[1]);
-           });
-        }
-        updateUI();
-      }
-    }
-
+    // 主循环
     function tick() {
       let now = Date.now();
       let timeDiff = now - player.lastSettleTime;
       
       let progress = (timeDiff / MS_PER_DAY) * 100;
-      if (progress > 100) progress = 100;
-      document.getElementById('timeProgress').style.width = progress + '%';
+      document.getElementById('timeProgress').style.width = (progress > 100 ? 100 : progress) + '%';
       
       if (timeDiff >= MS_PER_DAY) {
         let daysPassed = Math.floor(timeDiff / MS_PER_DAY);
         for(let i=0; i < daysPassed; i++) {
-           let events = processSingleDay(false);
+           let events = processSingleDay();
            events.forEach(ev => appendLog(ev.type, ev.msg));
         }
         player.lastSettleTime += daysPassed * MS_PER_DAY;
@@ -301,28 +294,7 @@
       requestAnimationFrame(tick);
     }
 
-    // ================= 交互与渲染 =================
-    function showOfflineReport(reportMsgs, days) {
-      document.getElementById('reportDay').innerText = days;
-      const list = document.getElementById('reportList');
-      list.innerHTML = `<li style="color:#f1c40f;">⏳ 你离线了 ${days} 个游戏天。</li>`;
-      let showMsgs = reportMsgs.slice(-20);
-      if (reportMsgs.length > 20) {
-        list.innerHTML += `<li style="color:#95a5a6;">...前面的战报已省略...</li>`;
-      }
-      showMsgs.forEach(msg => {
-        let li = document.createElement('li');
-        li.innerHTML = msg;
-        list.appendChild(li);
-      });
-      document.getElementById('reportModal').style.display = 'flex';
-    }
-
-    function closeModal() {
-      document.getElementById('reportModal').style.display = 'none';
-    }
-
-    // 核心：批量购买逻辑
+    // ================= 交互 =================
     function buyItem(key, mode) {
       const item = SHOP_CONFIG[key];
       let amount = 1;
@@ -330,17 +302,11 @@
 
       if (mode === 'max') {
         amount = Math.floor(player.money / item.price);
-        if (amount <= 0) {
-          alert("资金不足，连 1 个都买不起！");
-          return;
-        }
+        if (amount <= 0) return alert("资金不足！");
         inputEl.value = amount;
       } else {
         amount = parseInt(inputEl.value);
-        if (isNaN(amount) || amount <= 0) {
-           alert("请输入有效数量！");
-           return;
-        }
+        if (isNaN(amount) || amount <= 0) return alert("请输入有效数量！");
       }
 
       const totalCost = item.price * amount;
@@ -348,81 +314,169 @@
         player.money -= totalCost;
         player[key] += amount;
         updateUI();
-        appendLog('good', `🛒 购买了 ${amount} 个 ${item.name}，花费 ${totalCost} 元。`);
-        inputEl.value = 1; // 买完后重置输入框
+        appendLog('good', `🛒 购买了 ${amount} 个 ${item.name}。`);
+        inputEl.value = 1;
       } else {
-        alert(`资金不足！购买 ${amount} 个需要 ${totalCost} 元。`);
+        alert(`资金不足！需要 ${totalCost} 元。`);
       }
+    }
+
+    // 抽奖系统（致敬日记）
+    function doLottery() {
+      if (player.money < 1000) return alert("没钱还想抽奖？");
+      player.money -= 1000;
+      let rand = Math.random();
+      if (rand < 0.1) {
+        player.money += 10000;
+        appendLog('good', `🎰 【抽奖】中了头奖！资金 +10000！`);
+        alert("🎉 哇！中了头奖，直接暴富 +10000 元！");
+      } else if (rand < 0.4) {
+        player.soldier += 50;
+        appendLog('good', `🎰 【抽奖】抽到了 50 名雇佣兵！`);
+        alert("🎉 抽到了 50 名雇佣兵！");
+      } else if (rand < 0.7) {
+        player.bomber += 2;
+        appendLog('good', `🎰 【抽奖】抽到了 2 架轰炸机！`);
+        alert("🎉 抽到了 2 架轰炸机！");
+      } else {
+        appendLog('bad', `🎰 【抽奖】抽了个寂寞，血亏 1000 元。`);
+        alert("💀 谢谢惠顾，抽了个寂寞...");
+      }
+      updateUI();
     }
 
     function renderMap() {
       const mapGrid = document.getElementById('mapGrid');
       mapGrid.innerHTML = '';
-      for(let i=0; i<9; i++) {
-        let cell = document.createElement('div');
-        if (i === 4) {
-          cell.className = `map-cell my-country`;
-          cell.innerHTML = `<strong>👑 主城</strong>`;
-        } else if (i < npcs.length + (i > 4 ? 1 : 0)) {
-          let npcIndex = i < 4 ? i : i - 1;
-          let npc = npcs[npcIndex];
-          if (npc) {
-            if (npc.isConquered) {
-              cell.className = `map-cell territory`;
-              cell.innerHTML = `<strong>🏳️ 领地</strong>`;
-            } else {
-              cell.className = `map-cell ${currentSelectedNpcId === npc.id ? 'active' : ''}`;
-              let shield = npc.protected ? "🛡️" : "";
-              let npcDef = npc.soldier*8 + npc.fighter*20 + (npc.bomber||0)*5;
-              cell.innerHTML = `<strong>${npc.name}</strong><br><span style="font-size:12px;">${shield} 防:${npcDef}</span>`;
-              cell.onclick = () => selectNpc(npc.id);
-            }
+      
+      mapData.forEach(cell => {
+        let div = document.createElement('div');
+        
+        if (cell.type === 'player') {
+          div.className = `map-cell my-country`;
+          div.innerHTML = `<strong>👑 主城</strong><br>领地:${player.territories}`;
+        } else if (cell.type === 'empty') {
+          div.className = `map-cell empty`;
+          div.innerHTML = `<strong>荒地</strong><br>待开发`;
+          div.onclick = () => selectCell(cell.id);
+        } else if (cell.type === 'npc') {
+          if (cell.isConquered) {
+            div.className = `map-cell territory ${currentSelectedId === cell.id ? 'active' : ''}`;
+            div.innerHTML = `<strong>🏳️ 领地</strong><br>Lv.${cell.level} 防:${cell.soldier*8}`;
+            div.onclick = () => selectCell(cell.id);
+          } else {
+            div.className = `map-cell ${cell.name.includes("军阀") ? 'boss' : ''} ${currentSelectedId === cell.id ? 'active' : ''}`;
+            let shield = cell.protected ? "🛡️" : "";
+            let npcDef = cell.soldier*8 + cell.fighter*20 + (cell.bomber||0)*5;
+            div.innerHTML = `<strong>${cell.name}</strong><br>${shield} 防:${npcDef}`;
+            div.onclick = () => selectCell(cell.id);
           }
-        } else {
-          cell.className = 'map-cell empty';
-          cell.innerText = "空地";
         }
-        mapGrid.appendChild(cell);
-      }
+        
+        // 高亮选中
+        if (currentSelectedId === cell.id) div.classList.add('active');
+        mapGrid.appendChild(div);
+      });
     }
 
-    function selectNpc(id) {
-      currentSelectedNpcId = id;
+    function selectCell(id) {
+      currentSelectedId = id;
       renderMap();
-      const npc = npcs.find(n => n.id === id);
+      
+      const cell = mapData.find(c => c.id === id);
+      if (!cell) return;
+
       document.getElementById('targetPanel').style.display = 'block';
-      document.getElementById('targetName').innerText = npc.name;
-      document.getElementById('targetStats').innerHTML = `
-        资金: 💰 ${npc.money} | 兵力: 🪖 ${npc.soldier} | 战斗机: 🚀 ${npc.fighter}<br>
-        <span style="color:#e74c3c">进攻战力: ${npc.soldier*10 + npc.fighter*30 + (npc.bomber||0)*50}</span> | 
-        <span style="color:#27ae60">防御战力: ${npc.soldier*8 + npc.fighter*20 + (npc.bomber||0)*5}</span>
-      `;
       const btnAttack = document.getElementById('btnAttack');
+      const btnDevelop = document.getElementById('btnDevelop');
       const msg = document.getElementById('targetProtectedMsg');
-      if (npc.protected) {
-        btnAttack.disabled = true;
-        msg.innerText = "⚠️ 该玩家处于新手保护期，不可攻打！";
-      } else {
-        btnAttack.disabled = false;
+
+      // 1. 选中荒地
+      if (cell.type === 'empty') {
+        document.getElementById('targetName').innerText = "🌍 未开发的荒地";
+        document.getElementById('targetStats').innerHTML = "这里是一片肥沃的土地。";
+        btnAttack.style.display = 'none';
+        btnDevelop.style.display = 'block';
+        btnDevelop.innerText = "花 5000 元殖民此地";
+        btnDevelop.onclick = () => {
+          if (player.money >= 5000) {
+            player.money -= 5000;
+            cell.type = 'npc'; // 变成你的殖民地
+            cell.name = "我的领地";
+            cell.isConquered = true;
+            cell.level = 1;
+            cell.soldier = 0; // 视为不需要防御
+            player.territories++;
+            appendLog('good', `🏳️ 成功殖民了一块荒地！`);
+            updateUI();
+            selectCell(id);
+          } else alert("资金不足！");
+        };
         msg.innerText = "";
+      } 
+      // 2. 选中领地
+      else if (cell.type === 'npc' && cell.isConquered) {
+        let upgradeCost = cell.level * 5000;
+        let income = cell.level * 500; // 基础收益
+
+        document.getElementById('targetName').innerText = `🏳️ 我的领地 (Lv.${cell.level})`;
+        document.getElementById('targetStats').innerHTML = `当前每天产出: <span style="color:#2ecc71">+${income} 元</span>`;
+        btnAttack.style.display = 'none';
+        btnDevelop.style.display = 'block';
+        btnDevelop.innerText = `花 ${upgradeCost} 元升级领地 (增加收益)`;
+        btnDevelop.onclick = () => {
+          if (player.money >= upgradeCost) {
+            player.money -= upgradeCost;
+            cell.level++;
+            appendLog('good', `🏗️ 一块领地升至 Lv.${cell.level}，收益增加。`);
+            updateUI();
+            selectCell(id);
+          } else alert("资金不足！");
+        };
+        msg.innerText = "";
+      } 
+      // 3. 选中敌人
+      else if (cell.type === 'npc' && !cell.isConquered) {
+        document.getElementById('targetName').innerText = cell.name;
+        document.getElementById('targetStats').innerHTML = `
+          资金: 💰 ${cell.money} | 兵力: 🪖 ${cell.soldier} | 战斗机: 🚀 ${cell.fighter}<br>
+          <span style="color:#e74c3c">进攻战力: ${cell.soldier*10 + cell.fighter*30 + (cell.bomber||0)*50}</span> | 
+          <span style="color:#27ae60">防御战力: ${cell.soldier*8 + cell.fighter*20 + (cell.bomber||0)*5}</span>
+        `;
+        btnAttack.style.display = 'block';
+        btnDevelop.style.display = 'none';
+        if (cell.protected) {
+          btnAttack.disabled = true;
+          msg.innerText = "⚠️ 处于新手保护期，不可攻打！";
+        } else {
+          btnAttack.disabled = false;
+          msg.innerText = "";
+        }
       }
     }
 
     function doAttack() {
-      if (!currentSelectedNpcId) return;
-      const npc = npcs.find(n => n.id === currentSelectedNpcId);
-      if (npc.protected) return alert("对方处于新手保护！");
+      if (!currentSelectedId) return;
+      const npc = mapData.find(c => c.id === currentSelectedId);
+      if (npc.type !== 'npc' || npc.isConquered || npc.protected) return;
 
       const myPower = player.soldier * 10 + player.bomber * 50 + player.fighter * 30;
       const npcDef = npc.soldier * 8 + npc.fighter * 20 + (npc.bomber||0) * 5;
 
+      // 碾压占领
       if (myPower > npcDef * 2 || npc.soldier === 0) {
         npc.isConquered = true;
+        npc.name = "我的领地";
+        npc.level = 1;
         player.territories++;
         const lostSoldier = Math.ceil(player.soldier * 0.1);
         player.soldier = Math.max(0, player.soldier - lostSoldier);
-        appendLog('good', `🏳️ 占领了 ${npc.name}！损失 ${lostSoldier} 兵。`);
-        alert(`🏳️ 大捷！你成功占领了这片领土！\n每天收入 +500 元。`);
+        
+        // 掠夺国库
+        player.money += npc.money;
+        
+        appendLog('good', `🏳️ 攻占了 ${npc.name}，获得其国库 ${npc.money} 元！`);
+        alert(`🏳️ 大捷！你成功占领了这片土地，并掠夺了 ${npc.money} 元！`);
       } 
       else if (myPower > npcDef * 1.1) {
         const loot = Math.floor(npc.money * 0.2);
@@ -441,8 +495,7 @@
         alert(`💀 攻打失败！损失了 ${lostSoldier} 名士兵。`);
       }
       updateUI();
-      if (!npc.isConquered) selectNpc(npc.id);
-      else document.getElementById('targetPanel').style.display = 'none';
+      selectCell(currentSelectedId);
     }
 
     function updateUI() {
@@ -462,13 +515,23 @@
       document.getElementById('atkPower').innerText = atk;
       document.getElementById('defPower').innerText = def;
 
+      // 计算所有领地带来的额外收益
+      let territoryIncome = 0;
+      mapData.forEach(c => {
+        if (c.type === 'npc' && c.isConquered) {
+          territoryIncome += c.level * 500;
+        }
+      });
+
       localStorage.setItem('myNationData', JSON.stringify(player));
-      localStorage.setItem('myNpcsData', JSON.stringify(npcs));
+      localStorage.setItem('myMapData', JSON.stringify(mapData));
+      
+      // 更新页面渲染
       renderMap();
+      if (currentSelectedId) selectCell(currentSelectedId);
     }
 
-    // ================= 启动游戏 =================
-    checkOfflineProgress(); 
+    // 启动
     updateUI();
     requestAnimationFrame(tick);
   </script>
