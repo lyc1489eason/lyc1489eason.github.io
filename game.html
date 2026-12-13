@@ -14,10 +14,17 @@
     .panel { background: #34495e; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 16px; }
     .shop { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .item { background: #2c3e50; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-    button { background: #e67e22; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .item { background: #2c3e50; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;}
+    
+    /* 购买控件样式 */
+    .buy-controls { display: flex; gap: 5px; align-items: center; }
+    .buy-controls input { width: 60px; padding: 6px; border-radius: 5px; border: 1px solid #7f8c8d; background: #ecf0f1; color: #2c3e50; font-weight: bold; text-align: center;}
+    
+    button { background: #e67e22; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; }
     button:hover { background: #d35400; }
     button:disabled { background: #7f8c8d; cursor: not-allowed; }
+    .btn-max { background: #e74c3c; }
+    .btn-max:hover { background: #c0392b; }
     
     .map-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px;}
     .map-cell { background: #2c3e50; height: 70px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; border: 2px solid transparent; transition: 0.2s; text-align: center;}
@@ -30,7 +37,6 @@
     .btn-attack { background: #e74c3c; font-size: 16px; padding: 10px 20px; margin-top: 10px; width: 100%;}
     .btn-attack:hover { background: #c0392b; }
 
-    /* 实时日志面板 */
     .log-panel { height: 500px; overflow-y: auto; background: #1a252f; padding: 10px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: flex; flex-direction: column-reverse;}
     .log-item { border-bottom: 1px solid #2c3e50; padding: 5px 0; color: #bdc3c7;}
     .log-item.good { color: #2ecc71; }
@@ -44,7 +50,6 @@
     .modal-list li { padding: 8px; margin-bottom: 5px; background: #34495e; border-radius: 4px;}
     .btn-close { background: #3498db; width: 100%; font-size: 18px; padding: 12px; margin-top: 10px; }
     
-    /* 进度条 */
     .progress-container { background: #1a252f; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 15px; width: 100%;}
     #timeProgress { height: 100%; width: 0%; background: #3498db; transition: width 0.1s linear; }
   </style>
@@ -103,9 +108,7 @@
     <div class="right-panel">
       <div class="panel" style="height: 100%; display: flex; flex-direction: column;">
         <h2>实时战报</h2>
-        <div class="log-panel" id="logPanel">
-          <!-- 日志自动插入这里 -->
-        </div>
+        <div class="log-panel" id="logPanel"></div>
       </div>
     </div>
   </div>
@@ -121,9 +124,7 @@
   </div>
 
   <script>
-    // ================= 核心配置 =================
-    // 速度：10000 毫秒 = 10秒
-    const MS_PER_DAY = 10000; 
+    const MS_PER_DAY = 10000; // 10秒 = 1天
     
     const defaultPlayer = { money: 10000, pop: 1000, soldier: 10, factory: 0, oil: 0, bomber: 0, fighter: 0, day: 1, protectDays: 2, territories: 0, lastSettleTime: Date.now() };
     const SHOP_CONFIG = {
@@ -141,7 +142,6 @@
       { id: 5, name: "黄方势力", money: 30000, soldier: 50, fighter: 3, bomber: 2, protected: true, isConquered: false }
     ];
 
-    // ================= 状态加载 =================
     let player = JSON.parse(localStorage.getItem('myNationData')) || { ...defaultPlayer };
     if(player.territories === undefined) player.territories = 0;
     if(!player.lastSettleTime) player.lastSettleTime = Date.now();
@@ -149,16 +149,24 @@
     let npcs = JSON.parse(localStorage.getItem('myNpcsData')) || [...defaultNpcs];
     let currentSelectedNpcId = null;
 
-    // 初始化商店
+    // 初始化商店（带数量输入器和MAX）
     const shopContainer = document.getElementById('shopContainer');
     let shopHtml = '';
     for (let key in SHOP_CONFIG) {
-      shopHtml += `<div class="item"><span>${SHOP_CONFIG[key].name}</span><button onclick="buyItem('${key}')">买 (${SHOP_CONFIG[key].price}元)</button></div>`;
+      shopHtml += `
+        <div class="item">
+          <span>${SHOP_CONFIG[key].name} (${SHOP_CONFIG[key].price}元)</span>
+          <div class="buy-controls">
+            <input type="number" id="input-${key}" value="1" min="1">
+            <button onclick="buyItem('${key}', 'input')">购买</button>
+            <button class="btn-max" onclick="buyItem('${key}', 'max')">MAX</button>
+          </div>
+        </div>
+      `;
     }
     shopContainer.innerHTML = shopHtml;
 
     // ================= 游戏逻辑 =================
-    
     function processSingleDay(isOffline = false) {
       player.day++;
       let events = []; 
@@ -241,9 +249,7 @@
       div.className = `log-item ${type}`;
       div.innerHTML = `[第${player.day}天] ${msg}`;
       logPanel.prepend(div);
-      if(logPanel.children.length > 50) {
-        logPanel.removeChild(logPanel.lastChild);
-      }
+      if(logPanel.children.length > 50) logPanel.removeChild(logPanel.lastChild);
     }
 
     function checkOfflineProgress() {
@@ -263,7 +269,6 @@
         }
         
         player.lastSettleTime += actualDays * MS_PER_DAY;
-
         if (actualDays >= 2) {
           showOfflineReport(offlineReport, actualDays);
         } else {
@@ -276,19 +281,15 @@
       }
     }
 
-    // ================= 核心驱动：动画帧循环 =================
     function tick() {
       let now = Date.now();
       let timeDiff = now - player.lastSettleTime;
       
-      // 计算进度条百分比
       let progress = (timeDiff / MS_PER_DAY) * 100;
       if (progress > 100) progress = 100;
       document.getElementById('timeProgress').style.width = progress + '%';
       
-      // 如果时间到了
       if (timeDiff >= MS_PER_DAY) {
-        // 一次性结算可能累积的多天（解决后台切换问题）
         let daysPassed = Math.floor(timeDiff / MS_PER_DAY);
         for(let i=0; i < daysPassed; i++) {
            let events = processSingleDay(false);
@@ -297,8 +298,6 @@
         player.lastSettleTime += daysPassed * MS_PER_DAY;
         updateUI();
       }
-      
-      // 继续下一帧
       requestAnimationFrame(tick);
     }
 
@@ -323,14 +322,36 @@
       document.getElementById('reportModal').style.display = 'none';
     }
 
-    function buyItem(key) {
+    // 核心：批量购买逻辑
+    function buyItem(key, mode) {
       const item = SHOP_CONFIG[key];
-      if (player.money >= item.price) {
-        player.money -= item.price;
-        player[key]++;
-        updateUI();
+      let amount = 1;
+      const inputEl = document.getElementById('input-' + key);
+
+      if (mode === 'max') {
+        amount = Math.floor(player.money / item.price);
+        if (amount <= 0) {
+          alert("资金不足，连 1 个都买不起！");
+          return;
+        }
+        inputEl.value = amount;
       } else {
-        alert(`资金不足！需要 ${item.price} 元。`);
+        amount = parseInt(inputEl.value);
+        if (isNaN(amount) || amount <= 0) {
+           alert("请输入有效数量！");
+           return;
+        }
+      }
+
+      const totalCost = item.price * amount;
+      if (player.money >= totalCost) {
+        player.money -= totalCost;
+        player[key] += amount;
+        updateUI();
+        appendLog('good', `🛒 购买了 ${amount} 个 ${item.name}，花费 ${totalCost} 元。`);
+        inputEl.value = 1; // 买完后重置输入框
+      } else {
+        alert(`资金不足！购买 ${amount} 个需要 ${totalCost} 元。`);
       }
     }
 
@@ -449,10 +470,7 @@
     // ================= 启动游戏 =================
     checkOfflineProgress(); 
     updateUI();
-    
-    // 使用动画帧代替 setInterval，确保页面在前台一定驱动
     requestAnimationFrame(tick);
-    
   </script>
 </body>
 </html>
