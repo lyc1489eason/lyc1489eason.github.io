@@ -23,6 +23,7 @@
     .map-cell { background: #2c3e50; height: 80px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; border: 2px solid transparent; transition: 0.2s;}
     .map-cell:hover { border-color: #3498db; }
     .map-cell.active { border-color: #e74c3c; background: #c0392b; }
+    .map-cell.my-country { border-color: #27ae60; background: #1e5631;}
     .map-cell.empty { background: #1a252f; cursor: default; color: #7f8c8d; border: 1px dashed #7f8c8d;}
     .map-cell.empty:hover { border-color: #7f8c8d; }
     
@@ -48,16 +49,14 @@
       <a href="index.html" style="color:#3498db;">返回个人主页</a>
     </div>
 
-    <!-- 下一天按钮 -->
     <button class="btn-next" onclick="nextDay()">进入下一天 (当前：第 <span id="dayDisplay">1</span> 天)</button>
 
-    <!-- 资源面板 -->
     <div class="panel">
       <h2>国家概况</h2>
       <div class="stats">
         <div>💰 资金: <span id="money">0</span></div>
         <div>👥 人口: <span id="pop">0</span></div>
-        <div>🛡️ 新手保护剩余: <span id="protect">7</span> 天</div>
+        <div>🛡️ 新手保护剩余: <span id="protect">3</span> 天</div>
         <div>⚔️ 我的战斗力: <span id="power">0</span></div>
       </div>
       <hr style="border-color: #7f8c8d; margin: 15px 0;">
@@ -70,10 +69,9 @@
       </div>
     </div>
 
-    <!-- 地图面板 -->
     <div class="panel">
       <h2>世界地图</h2>
-      <p style="color:#94a3b8; font-size: 14px; margin-top:0;">点击地图上的玩家查看详情并攻打。</p>
+      <p style="color:#94a3b8; font-size: 14px; margin-top:0;">绿色方块是你的国家。点击其他玩家查看详情并攻打。</p>
       <div class="map-grid" id="mapGrid"></div>
       <div id="targetPanel">
         <h3 id="targetName">玩家名称</h3>
@@ -83,14 +81,12 @@
       </div>
     </div>
 
-    <!-- 商店面板 -->
     <div class="panel">
       <h2>军工商店</h2>
       <div class="shop" id="shopContainer"></div>
     </div>
   </div>
 
-  <!-- 每日结算弹窗 -->
   <div class="modal-overlay" id="reportModal">
     <div class="modal-content">
       <h2>第 <span id="reportDay"></span> 天 - 战报</h2>
@@ -100,7 +96,8 @@
   </div>
 
   <script>
-    const defaultPlayer = { money: 10000, pop: 1000, soldier: 10, factory: 0, oil: 0, bomber: 0, fighter: 0, day: 1, protectDays: 7 };
+    // 修改：初始保护期改为 3 天，方便你快速体验被 AI 攻打
+    const defaultPlayer = { money: 10000, pop: 1000, soldier: 10, factory: 0, oil: 0, bomber: 0, fighter: 0, day: 1, protectDays: 3 };
     const SHOP_CONFIG = {
       soldier: { name: "🪖 士兵", price: 100 },
       factory: { name: "🏭 工厂", price: 5000 },
@@ -120,7 +117,6 @@
     let npcs = JSON.parse(localStorage.getItem('myNpcsData')) || [...defaultNpcs];
     let currentSelectedNpcId = null;
 
-    // 初始化商店
     const shopContainer = document.getElementById('shopContainer');
     let shopHtml = '';
     for (let key in SHOP_CONFIG) {
@@ -139,44 +135,39 @@
       }
     }
 
-    // 每日结算核心逻辑
     function nextDay() {
       player.day++;
       let reportMsgs = [];
 
-      // 1. 计算基础收益
       const dayOfWeek = (player.day - 1) % 7 + 1;
       let income = 2400 * dayOfWeek + player.factory * 500 + player.oil * 800;
       let popGrowth = 100 + player.factory * 10;
 
       if (player.protectDays > 0) player.protectDays--;
-      if (player.day > 3) {
+      if (player.day > 2) {
         const red = npcs.find(n => n.id === 1); if(red) red.protected = false;
-        const yellow = npcs.find(n => n.id === 5); if(yellow && player.day > 6) yellow.protected = false;
+      }
+      if (player.day > 4) {
+        const yellow = npcs.find(n => n.id === 5); if(yellow) yellow.protected = false;
       }
 
-      // 2. 触发随机事件
+      // 随机事件
       let eventRoll = Math.random();
       if (eventRoll < 0.2) {
-        // 好事：石油暴涨
         income *= 2;
         reportMsgs.push("📈 <b>【全球石油危机】</b> 你的石油机器疯狂运转，今日收入翻倍！");
       } else if (eventRoll < 0.4) {
-        // 好事：人口涌入
         popGrowth *= 2;
-        reportMsgs.push("🏃 <b>【难民涌入】</b> 邻国发生战乱，大量难民加入你的国家，人口增长翻倍！");
+        reportMsgs.push("🏃 <b>【难民涌入】</b> 大量难民加入你的国家，人口增长翻倍！");
       } else if (eventRoll < 0.6) {
-        // 坏事：瘟疫
         let lostPop = Math.floor(player.pop * 0.1);
         player.pop -= lostPop;
         reportMsgs.push(`☠️ <b>【突发瘟疫】</b> 国内爆发疾病，损失了 ${lostPop} 人口。`);
       } else if (eventRoll < 0.8) {
-        // 坏事：小偷
         let lostMoney = Math.min(player.money, 2000);
         player.money -= lostMoney;
         reportMsgs.push(`💸 <b>【国库被盗】</b> 腐败官员卷款潜逃，国库损失 ${lostMoney} 元。`);
       } else {
-        // 平淡
         reportMsgs.push("☀️ <b>【风平浪静】</b> 今天是个和平的日子，一切照常。");
       }
 
@@ -184,35 +175,32 @@
       player.pop += popGrowth;
       reportMsgs.push(`💵 基础收入：+${income} 元 | 人口增加：+${popGrowth} 人`);
 
-      // 3. AI 反击阶段 (如果没有新手保护)
+      // AI 反击阶段（更凶了！）
       if (player.protectDays === 0) {
-        // 找出所有没保护且兵力大于0的NPC
         let enemies = npcs.filter(n => !n.protected && n.soldier > 0);
-        if (enemies.length > 0 && Math.random() < 0.5) { // 50%概率挨打
-          // 随机挑一个倒霉蛋打你
+        // 80% 概率挨打
+        if (enemies.length > 0 && Math.random() < 0.8) {
           let attacker = enemies[Math.floor(Math.random() * enemies.length)];
           let enemyPower = attacker.soldier * 10 + attacker.fighter * 30;
           let myDefense = player.soldier * 8 + player.fighter * 20;
 
           if (enemyPower > myDefense * 1.2) {
-            // 你被打败了
             let loot = Math.floor(player.money * 0.15);
             player.money -= loot;
             let lostSoldier = Math.ceil(player.soldier * 0.2);
             player.soldier = Math.max(0, player.soldier - lostSoldier);
             reportMsgs.push(`🚨 <b>【敌国入侵】</b> ${attacker.name} 对你发动了袭击！<br>防御失败，损失了 ${lostSoldier} 名士兵和 ${loot} 元。`);
           } else {
-            // 你防守成功，但是有损耗
             let lostSoldier = Math.ceil(player.soldier * 0.05);
             player.soldier = Math.max(0, player.soldier - lostSoldier);
-            reportMsgs.push(`🛡️ <b>【成功防守】</b> ${attacker.name} 试图攻击你，但被你英勇的部队击退了！损失了 ${lostSoldier} 名士兵。`);
+            reportMsgs.push(`🛡️ <b>【成功防守】</b> ${attacker.name} 试图攻击你，但被你击退了！损失了 ${lostSoldier} 名士兵。`);
           }
         }
+      } else {
+        reportMsgs.push(`🛡️ 你还有 ${player.protectDays} 天新手保护期，敌国不敢轻举妄动。`);
       }
 
-      // 显示战报弹窗
       showReport(reportMsgs);
-      
       currentSelectedNpcId = null;
       document.getElementById('targetPanel').style.display = 'none';
       updateUI();
@@ -234,23 +222,53 @@
       document.getElementById('reportModal').style.display = 'none';
     }
 
+    // 核心修复：把玩家自己画进地图
     function renderMap() {
       const mapGrid = document.getElementById('mapGrid');
       mapGrid.innerHTML = '';
+      
+      // 一共 9 个格子 (3x3)
       for(let i=0; i<9; i++) {
         let cell = document.createElement('div');
-        if (i < npcs.length) {
-          let npc = npcs[i];
-          cell.className = `map-cell ${currentSelectedNpcId === npc.id ? 'active' : ''}`;
-          let shield = npc.protected ? "🛡️" : "";
-          cell.innerHTML = `<strong>${npc.name}</strong><br><span style="font-size:12px;color:#bdc3c7">${shield} 战力:${npc.soldier*10 + npc.fighter*30}</span>`;
-          cell.onclick = () => selectNpc(npc.id);
+        
+        if (i === 4) {
+          // 第5个格子（正中间）放玩家自己
+          cell.className = `map-cell my-country ${currentSelectedNpcId === 'me' ? 'active' : ''}`;
+          cell.innerHTML = `<strong>👑 我的国家</strong><br><span style="font-size:12px;color:#a2d9ce">战力:${player.soldier*10 + player.fighter*30}</span>`;
+          cell.onclick = () => selectMe();
+        } else if (i < npcs.length + (i > 4 ? 1 : 0)) {
+          // 渲染 NPC
+          let npcIndex = i < 4 ? i : i - 1;
+          let npc = npcs[npcIndex];
+          
+          if (npc) {
+            cell.className = `map-cell ${currentSelectedNpcId === npc.id ? 'active' : ''}`;
+            let shield = npc.protected ? "🛡️" : "";
+            cell.innerHTML = `<strong>${npc.name}</strong><br><span style="font-size:12px;color:#bdc3c7">${shield} 战力:${npc.soldier*10 + npc.fighter*30}</span>`;
+            cell.onclick = () => selectNpc(npc.id);
+          } else {
+            cell.className = 'map-cell empty';
+            cell.innerText = "空地";
+          }
         } else {
           cell.className = 'map-cell empty';
           cell.innerText = "空地";
         }
         mapGrid.appendChild(cell);
       }
+    }
+
+    function selectMe() {
+      currentSelectedNpcId = 'me';
+      renderMap();
+      document.getElementById('targetPanel').style.display = 'block';
+      document.getElementById('targetName').innerText = "👑 我的国家";
+      document.getElementById('targetStats').innerHTML = `
+        资金: 💰 ${player.money} | 兵力: 🪖 ${player.soldier} | 战斗机: 🚀 ${player.fighter}<br>
+        防御力估算: 🛡️ ${player.soldier*8 + player.fighter*20}
+      `;
+      document.getElementById('btnAttack').disabled = true;
+      document.getElementById('targetProtectedMsg').innerText = "这是你自己的国家，不能打自己哦。";
     }
 
     function selectNpc(id) {
@@ -275,7 +293,7 @@
     }
 
     function doAttack() {
-      if (!currentSelectedNpcId) return;
+      if (!currentSelectedNpcId || currentSelectedNpcId === 'me') return;
       const npc = npcs.find(n => n.id === currentSelectedNpcId);
       if (npc.protected) return alert("对方处于新手保护！");
 
@@ -283,7 +301,7 @@
       const npcDef = npc.soldier * 8 + npc.fighter * 20;
 
       if (myPower > npcDef * 1.1) {
-        const loot = Math.floor(npc.money * 0.2); // 抢20%
+        const loot = Math.floor(npc.money * 0.2);
         player.money += loot;
         npc.money -= loot;
         const lostSoldier = Math.ceil(player.soldier * 0.1);
